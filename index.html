@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>tmax</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>tmax</h1>
+<p class="desc">Extensible terminal text editor with T-Lisp scripting - combines vim-like modal </p>
+<div class="forknote">This is a fork of <a href="https://github.com/mekkamagnus/tmax">mekkamagnus/tmax</a>, kept for reference and contributions. It is not an original project.</div>
+<article><h1>tmax - An Extensible Terminal Editor</h1>
+<p>tmax is an extensible terminal-based text editor written in TypeScript, running on the Bun runtime. It follows the Emacs architecture: a T-Lisp interpreter (like Emacs Lisp) handles all editor functionality, with vim-style key bindings as the user interface layer.</p>
+<p>The daemon/client architecture mirrors Emacs (<code class="notranslate">tmax --daemon</code> / <code class="notranslate">tmaxclient</code>), supporting multiple TUI frames sharing the same buffers and interpreter. A built-in <code class="notranslate">*Messages*</code> buffer provides observability for both users and AI agents.</p>
+<blockquote>
+<p><strong>Note:</strong> tmax is currently in development (v0.2.0). Features and APIs may change. Feedback and contributions are welcome!</p>
+</blockquote>
+<h2>Architecture</h2>
+<ul>
+<li><strong>TypeScript Core</strong>: Handles low-level operations (terminal I/O, file system, buffer management)</li>
+<li><strong>T-Lisp Engine</strong>: Handles high-level editor functionality and user customization</li>
+<li><strong>Modal Interface</strong>: Supports normal, insert, visual, command, and M-x modes</li>
+<li><strong>Daemon/Client</strong>: Emacs-style daemon with multiple TUI frames sharing state</li>
+<li><strong>Native Frontends</strong>: Steep (embedded ANSI renderer) and TUI client (remote frame over the daemon socket) — same editor core</li>
+<li><strong>Extensible</strong>: Users can customize behavior through T-Lisp scripts</li>
+</ul>
+<h2>Features</h2>
+<h3>Core Functionality</h3>
+<ul>
+<li>✅ Modal editing with vim-like key bindings (hjkl navigation)</li>
+<li>✅ Five editing modes: normal, insert, visual, command, and M-x</li>
+<li>✅ Multiple buffer support with gap buffer implementation</li>
+<li>✅ File operations (open, save, create)</li>
+<li>✅ Cursor movement and text editing with word/line navigation</li>
+<li>✅ Delete, yank, change, and put operators</li>
+<li>✅ Visual mode selection with text objects</li>
+<li>✅ Search forward/backward with word-under-cursor search</li>
+<li>✅ Undo/redo with count prefix support</li>
+<li>✅ Configurable key bindings with which-key popup</li>
+<li>✅ Status line with mode and cursor position</li>
+<li>✅ Full-screen terminal interface with alternate screen buffer</li>
+<li>✅ <code class="notranslate">*Messages*</code> buffer for event logging and observability</li>
+</ul>
+<h3>Daemon/Client Architecture</h3>
+<ul>
+<li>✅ Emacs-style daemon (<code class="notranslate">tmax --daemon</code>) with Unix socket RPC</li>
+<li>✅ Frame-based multi-client support (independent viewports, shared buffers)</li>
+<li>✅ TUI client with 200ms state polling</li>
+<li>✅ CLI client for eval, insert, buffers, ping, messages queries</li>
+<li>✅ Unified <code class="notranslate">tmax</code> CLI (embedded editor + daemon/client)</li>
+<li>✅ AI agent control via JSON-RPC 2.0 protocol</li>
+</ul>
+<h3>T-Lisp Integration</h3>
+<ul>
+<li>✅ Full Lisp interpreter with standard library</li>
+<li>✅ Macro system with quasiquote support</li>
+<li>✅ Tail-call optimization</li>
+<li>✅ Interactive REPL for testing</li>
+<li>✅ Comprehensive editor API (100+ functions)</li>
+<li>✅ Kill ring with yank-pop cycling</li>
+<li>✅ Macro recording and playback</li>
+<li>✅ Vertico/Orderless/Marginalia-style Lisp-owned completion for M-x and <code class="notranslate">C-x b</code></li>
+<li>✅ Help system (describe-key, describe-function, apropos-command)</li>
+<li>✅ Plugin loading and repository system</li>
+</ul>
+<h3>T-Lisp Features</h3>
+<ul>
+<li><strong>Special Forms</strong>: <code class="notranslate">quote</code>, <code class="notranslate">if</code>, <code class="notranslate">let</code>, <code class="notranslate">lambda</code>, <code class="notranslate">defun</code>, <code class="notranslate">defmacro</code></li>
+<li><strong>Quasiquote</strong>: <code class="notranslate">`</code>, <code class="notranslate">,</code>, <code class="notranslate">,@</code> for macro metaprogramming</li>
+<li><strong>Standard Library</strong>: 31 built-in functions</li>
+<li><strong>Tail Recursion</strong>: Optimized recursive function calls</li>
+<li><strong>Error Handling</strong>: Comprehensive error messages</li>
+</ul>
+<h2>Installation</h2>
+<h3>Prerequisites</h3>
+<ul>
+<li><a href="https://bun.sh/" rel="nofollow">Bun</a> runtime</li>
+</ul>
+<h3>Setup</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> Clone the repository</span>
+git clone https://github.com/mekkamagnus/tmax.git
+<span class="pl-c1">cd</span> tmax
+
+<span class="pl-c"><span class="pl-c">#</span> Install dependencies</span>
+bun install   <span class="pl-c"><span class="pl-c">#</span> dev dependencies only (runtime has zero external deps)</span>
+
+<span class="pl-c"><span class="pl-c">#</span> Make the launcher executable</span>
+chmod +x bin/tmax
+
+<span class="pl-c"><span class="pl-c">#</span> Add to PATH</span>
+<span class="pl-c1">echo</span> <span class="pl-s"><span class="pl-pds">'</span>export PATH="$PATH:$(pwd)/bin"<span class="pl-pds">'</span></span> <span class="pl-k">&gt;&gt;</span> <span class="pl-k">~</span>/.bashrc
+<span class="pl-c1">source</span> <span class="pl-k">~</span>/.bashrc</pre></div>
+<h2>Usage</h2>
+<h3>Daemon/Client (Recommended)</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> Start tmax with a file (runs the embedded editor)</span>
+tmax filename.txt
+
+<span class="pl-c"><span class="pl-c">#</span> Start daemon only (no TUI)</span>
+tmax --daemon
+
+<span class="pl-c"><span class="pl-c">#</span> Evaluate T-Lisp on the daemon</span>
+tmax -e <span class="pl-s"><span class="pl-pds">'</span>(+ 1 2)<span class="pl-pds">'</span></span>
+
+<span class="pl-c"><span class="pl-c">#</span> Stop the daemon</span>
+tmax --stop</pre></div>
+<h3>Client Commands</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate">tmaxclient file.txt           <span class="pl-c"><span class="pl-c">#</span> Open file in daemon</span>
+tmaxclient --eval <span class="pl-s"><span class="pl-pds">'</span>(code)<span class="pl-pds">'</span></span>    <span class="pl-c"><span class="pl-c">#</span> Evaluate T-Lisp</span>
+tmaxclient --list-buffers     <span class="pl-c"><span class="pl-c">#</span> List open buffers</span>
+tmaxclient --messages         <span class="pl-c"><span class="pl-c">#</span> Show *Messages* buffer</span>
+tmaxclient --ping             <span class="pl-c"><span class="pl-c">#</span> Check if daemon running</span>
+tmaxclient --status --json    <span class="pl-c"><span class="pl-c">#</span> Structured daemon/client/frame status</span>
+tmaxclient --clients --json   <span class="pl-c"><span class="pl-c">#</span> Connected client metadata</span>
+tmaxclient --frames --json    <span class="pl-c"><span class="pl-c">#</span> Connected TUI frame metadata</span>
+tmaxclient --tui              <span class="pl-c"><span class="pl-c">#</span> Launch TUI client</span></pre></div>
+<h3>Direct Editing (No Daemon)</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> Run editor directly (no daemon)</span>
+bun run start filename.txt
+
+<span class="pl-c"><span class="pl-c">#</span> Development mode with auto-reload</span>
+bun run dev</pre></div>
+<h3>First Time Usage</h3>
+<ol>
+<li><strong>Enter insert mode</strong>: Press <code class="notranslate">i</code> to start typing</li>
+<li><strong>Return to normal mode</strong>: Press <code class="notranslate">Escape</code></li>
+<li><strong>Save and quit</strong>: Press <code class="notranslate">:</code> then type <code class="notranslate">wq</code> and press <code class="notranslate">Enter</code></li>
+<li><strong>Just quit</strong>: Press <code class="notranslate">q</code> in normal mode</li>
+<li><strong>Use M-x</strong>: Press <code class="notranslate">SPC</code> then <code class="notranslate">;</code> to execute T-Lisp functions</li>
+</ol>
+<h3>Advanced Usage</h3>
+<ul>
+<li><strong>Command mode</strong>: Press <code class="notranslate">:</code> for vim-style commands</li>
+<li><strong>M-x mode</strong>: Press <code class="notranslate">SPC ;</code> to execute T-Lisp functions by name</li>
+<li><strong>Multiple buffers</strong>: Use <code class="notranslate">:e filename</code> to open additional files</li>
+<li><strong>Customization</strong>: Create <code class="notranslate">~/.config/tmax/init.tlisp</code> with T-Lisp configuration</li>
+</ul>
+<h3>Key Bindings (Default)</h3>
+<h4>Normal Mode</h4>
+<ul>
+<li><code class="notranslate">h</code>, <code class="notranslate">j</code>, <code class="notranslate">k</code>, <code class="notranslate">l</code> - Move cursor left, down, up, right</li>
+<li><code class="notranslate">w</code>, <code class="notranslate">b</code>, <code class="notranslate">e</code> - Word forward, backward, end of word</li>
+<li><code class="notranslate">0</code>, <code class="notranslate">$</code> - Line start, line end</li>
+<li><code class="notranslate">gg</code>, <code class="notranslate">G</code> - Jump to top, jump to bottom</li>
+<li><code class="notranslate">i</code> - Enter insert mode</li>
+<li><code class="notranslate">v</code> - Enter visual mode</li>
+<li><code class="notranslate">:</code> - Enter command mode</li>
+<li><code class="notranslate">SPC ;</code> - Enter M-x mode</li>
+<li><code class="notranslate">dd</code> - Delete line, <code class="notranslate">yy</code> - Yank line, <code class="notranslate">p</code> - Put</li>
+<li><code class="notranslate">x</code> - Delete character, <code class="notranslate">u</code> - Undo, <code class="notranslate">C-r</code> - Redo</li>
+<li><code class="notranslate">/</code> - Search forward, <code class="notranslate">n</code> - Next match</li>
+<li><code class="notranslate">q</code> - Quit editor</li>
+</ul>
+<h4>Insert Mode</h4>
+<ul>
+<li><code class="notranslate">Escape</code> - Return to normal mode</li>
+<li><code class="notranslate">Backspace</code> - Delete character before cursor</li>
+<li><code class="notranslate">Enter</code> - Insert newline</li>
+<li>Any printable character - Insert at cursor</li>
+</ul>
+<h3>T-Lisp REPL</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> Start the standalone T-Lisp REPL</span>
+bun run tlisp
+
+<span class="pl-c"><span class="pl-c">#</span> Evaluate one expression</span>
+bun run tlisp -- -e <span class="pl-s"><span class="pl-pds">'</span>(+ 1 2)<span class="pl-pds">'</span></span>
+
+<span class="pl-c"><span class="pl-c">#</span> Run a script without launching the editor</span>
+bin/tlisp script.tlisp
+
+<span class="pl-c"><span class="pl-c">#</span> Build a standalone T-Lisp binary</span>
+bun run build:tlisp
+./dist/tlisp -e <span class="pl-s"><span class="pl-pds">'</span>(+ 1 2)<span class="pl-pds">'</span></span></pre></div>
+<p>The standalone REPL keeps definitions across inputs, supports multiline forms, and provides Clojure-like result bindings: <code class="notranslate">*1</code>, <code class="notranslate">*2</code>, <code class="notranslate">*3</code>, and <code class="notranslate">*e</code>. It uses the same interpreter as the editor but loads a standalone runtime profile with stdout/stdin/filesystem primitives and standalone module loading. See <code class="notranslate">docs/memos/standalone-tlisp-gap-analysis.md</code> and <code class="notranslate">docs/memos/standalone-tlisp-options-analysis.md</code> for the architecture rationale.</p>
+<h2>Configuration</h2>
+<p>Create an <code class="notranslate">init.tlisp</code> file in <code class="notranslate">~/.config/tmax/</code> to customize tmax:</p>
+<div class="highlight highlight-source-commonlisp"><pre class="notranslate"><span class="pl-c"><span class="pl-c">;</span>; Custom key bindings</span>
+(key-bind <span class="pl-s"><span class="pl-pds">"</span>w<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>(cursor-move (+ (cursor-line) 5) (cursor-column))<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>normal<span class="pl-pds">"</span></span>)
+(key-bind <span class="pl-s"><span class="pl-pds">"</span>b<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>(cursor-move (- (cursor-line) 5) (cursor-column))<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>normal<span class="pl-pds">"</span></span>)
+
+<span class="pl-c"><span class="pl-c">;</span>; Custom macros</span>
+(<span class="pl-k">defmacro</span> <span class="pl-en">save-and-quit</span> ()
+  <span class="pl-c1">'</span>(<span class="pl-k">progn</span>
+     (file-write (buffer-current) (buffer-text))
+     (editor-quit)))
+
+<span class="pl-c"><span class="pl-c">;</span>; Custom commands</span>
+(<span class="pl-k">defun</span> <span class="pl-en">center-cursor</span> ()
+  (<span class="pl-k">let</span> ((line-count (buffer-line-count))
+        (center-line (<span class="pl-c1">/</span> line-count <span class="pl-c1">2</span>)))
+    (cursor-move center-line <span class="pl-c1">0</span>)))
+
+(key-bind <span class="pl-s"><span class="pl-pds">"</span>zz<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>(center-cursor)<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>normal<span class="pl-pds">"</span></span>)</pre></div>
+<h3>Init File Features</h3>
+<p><strong>Reload Configuration</strong>:</p>
+<ul>
+<li>Use <code class="notranslate">M-x: (eval-init-file)</code> to reload your init file without restarting</li>
+<li>Useful for testing configuration changes</li>
+</ul>
+<p><strong>Evaluate Buffer</strong>:</p>
+<ul>
+<li>Use <code class="notranslate">M-x: (eval-buffer)</code> to evaluate the current buffer as T-Lisp code</li>
+<li>Perfect for testing functions and key bindings without saving</li>
+<li>Works great with the <code class="notranslate">*scratch*</code> buffer</li>
+</ul>
+<p><strong>Custom Init File</strong>:</p>
+<ul>
+<li>Use <code class="notranslate">--init-file</code> flag to load a custom configuration:
+<div class="highlight highlight-source-shell"><pre class="notranslate">tmax --init-file ./my-config.tlisp</pre></div>
+</li>
+<li>Use <code class="notranslate">/dev/null</code> to disable init file loading:
+<div class="highlight highlight-source-shell"><pre class="notranslate">tmax --init-file /dev/null</pre></div>
+</li>
+</ul>
+<p><strong>Query Init File</strong>:</p>
+<ul>
+<li><code class="notranslate">(init-file-path)</code> - Returns the path to the current init file</li>
+</ul>
+<h2>T-Lisp Editor API</h2>
+<h3>Buffer Management</h3>
+<ul>
+<li><code class="notranslate">(buffer-create name)</code> - Create new buffer</li>
+<li><code class="notranslate">(buffer-switch name)</code> - Switch to buffer</li>
+<li><code class="notranslate">(buffer-current)</code> - Get current buffer name</li>
+<li><code class="notranslate">(buffer-list)</code> - List all buffers</li>
+<li><code class="notranslate">(buffer-text)</code> - Get buffer content</li>
+<li><code class="notranslate">(buffer-line [n])</code> - Get line content</li>
+<li><code class="notranslate">(buffer-line-count)</code> - Get number of lines</li>
+</ul>
+<h3>Cursor Operations</h3>
+<ul>
+<li><code class="notranslate">(cursor-position)</code> - Get cursor position as [line, column]</li>
+<li><code class="notranslate">(cursor-move line column)</code> - Move cursor to position</li>
+<li><code class="notranslate">(cursor-line)</code> - Get current line number</li>
+<li><code class="notranslate">(cursor-column)</code> - Get current column number</li>
+</ul>
+<h3>Text Editing</h3>
+<ul>
+<li><code class="notranslate">(buffer-insert text)</code> - Insert text at cursor</li>
+<li><code class="notranslate">(buffer-delete count)</code> - Delete characters at cursor</li>
+</ul>
+<h3>Mode Management</h3>
+<ul>
+<li><code class="notranslate">(editor-mode)</code> - Get current mode</li>
+<li><code class="notranslate">(editor-set-mode mode)</code> - Set editor mode</li>
+<li><code class="notranslate">(editor-status)</code> - Get status message</li>
+<li><code class="notranslate">(editor-set-status message)</code> - Set status message</li>
+</ul>
+<h3>File Operations</h3>
+<ul>
+<li><code class="notranslate">(file-read filename)</code> - Read file content</li>
+<li><code class="notranslate">(file-write filename content)</code> - Write file content</li>
+</ul>
+<h3>Key Bindings</h3>
+<ul>
+<li><code class="notranslate">(key-bind key command [mode])</code> - Bind key to command</li>
+<li><code class="notranslate">(execute-command command)</code> - Execute T-Lisp command</li>
+</ul>
+<h2>Development</h2>
+<h3>Project Structure</h3>
+<pre class="notranslate"><code class="notranslate">tmax/
+├── src/
+│   ├── core/           # TypeScript core (terminal, filesystem, buffer)
+│   ├── tlisp/          # T-Lisp interpreter implementation
+│   ├── editor/         # Editor with T-Lisp API, handlers, operations
+│   ├── server/         # Daemon (JSON-RPC 2.0 over Unix socket)
+│   ├── client/         # TUI client (ANSI rendering)
+│   ├── frontend/       # Shared frontend interface + render helpers (Steep/ANSI)
+│   └── main.ts         # Application entry point
+├── test/
+│   ├── unit/           # Unit tests
+│   ├── integration/    # Integration tests
+│   └── mocks/          # Mock implementations
+├── scripts/
+│   └── repl.ts         # T-Lisp REPL compatibility launcher
+└── bin/
+    ├── tmax            # Unified CLI (daemon/client)
+    ├── tlisp           # Standalone T-Lisp CLI
+    └── tmaxclient      # Daemon client CLI
+</code></pre>
+<h3>Available Scripts</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c"><span class="pl-c">#</span> Development</span>
+tmax                     <span class="pl-c"><span class="pl-c">#</span> Start the editor (embedded)</span>
+bun run dev              <span class="pl-c"><span class="pl-c">#</span> Start with auto-reload</span>
+bun run tlisp            <span class="pl-c"><span class="pl-c">#</span> Run standalone T-Lisp REPL</span>
+bun run repl             <span class="pl-c"><span class="pl-c">#</span> Compatibility alias for standalone T-Lisp REPL</span>
+bun run daemon           <span class="pl-c"><span class="pl-c">#</span> Start daemon only</span>
+bun run build:tlisp      <span class="pl-c"><span class="pl-c">#</span> Build standalone T-Lisp binary</span>
+
+<span class="pl-c"><span class="pl-c">#</span> Testing</span>
+bun run typecheck:src    <span class="pl-c"><span class="pl-c">#</span> Typecheck production source</span>
+bun run typecheck:test   <span class="pl-c"><span class="pl-c">#</span> Typecheck tests and imported contracts</span>
+bun run typecheck        <span class="pl-c"><span class="pl-c">#</span> Typecheck the full project</span>
+bun <span class="pl-c1">test</span>                 <span class="pl-c"><span class="pl-c">#</span> Run Bun unit/integration tests</span>
+bun run test:unit        <span class="pl-c"><span class="pl-c">#</span> Run Bun unit tests only</span>
+bun run test:tmax-use    <span class="pl-c"><span class="pl-c">#</span> Run tmax-use e2e playbooks + tests</span></pre></div>
+<h3>T-Lisp Examples</h3>
+<h4>Basic Operations</h4>
+<div class="highlight highlight-source-commonlisp"><pre class="notranslate"><span class="pl-c"><span class="pl-c">;</span>; Arithmetic</span>
+(<span class="pl-c1">+</span> <span class="pl-c1">1</span> <span class="pl-c1">2</span> <span class="pl-c1">3</span>)                    <span class="pl-c"><span class="pl-c">;</span> =&gt; 6</span>
+(<span class="pl-c1">*</span> (<span class="pl-c1">+</span> <span class="pl-c1">2</span> <span class="pl-c1">3</span>) (<span class="pl-c1">-</span> <span class="pl-c1">10</span> <span class="pl-c1">5</span>))        <span class="pl-c"><span class="pl-c">;</span> =&gt; 25</span>
+
+<span class="pl-c"><span class="pl-c">;</span>; String operations</span>
+(<span class="pl-c1">length</span> <span class="pl-s"><span class="pl-pds">"</span>hello<span class="pl-pds">"</span></span>)             <span class="pl-c"><span class="pl-c">;</span> =&gt; 5</span>
+(substring <span class="pl-s"><span class="pl-pds">"</span>hello<span class="pl-pds">"</span></span> <span class="pl-c1">1</span> <span class="pl-c1">3</span>)      <span class="pl-c"><span class="pl-c">;</span> =&gt; "el"</span>
+(string-append <span class="pl-s"><span class="pl-pds">"</span>hello<span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span> <span class="pl-pds">"</span></span> <span class="pl-s"><span class="pl-pds">"</span>world<span class="pl-pds">"</span></span>)  <span class="pl-c"><span class="pl-c">;</span> =&gt; "hello world"</span>
+
+<span class="pl-c"><span class="pl-c">;</span>; List operations</span>
+(<span class="pl-c1">car</span> <span class="pl-c1">'</span>(<span class="pl-c1">1</span> <span class="pl-c1">2</span> <span class="pl-c1">3</span>))              <span class="pl-c"><span class="pl-c">;</span> =&gt; 1</span>
+(<span class="pl-c1">cdr</span> <span class="pl-c1">'</span>(<span class="pl-c1">1</span> <span class="pl-c1">2</span> <span class="pl-c1">3</span>))              <span class="pl-c"><span class="pl-c">;</span> =&gt; (2 3)</span>
+(<span class="pl-c1">append</span> <span class="pl-c1">'</span>(<span class="pl-c1">1</span> <span class="pl-c1">2</span>) <span class="pl-c1">'</span>(<span class="pl-c1">3</span> <span class="pl-c1">4</span>))      <span class="pl-c"><span class="pl-c">;</span> =&gt; (1 2 3 4)</span></pre></div>
+<h4>Functions and Macros</h4>
+<div class="highlight highlight-source-commonlisp"><pre class="notranslate"><span class="pl-c"><span class="pl-c">;</span>; Function definition</span>
+(<span class="pl-k">defun</span> <span class="pl-en">factorial</span> (n)
+  (<span class="pl-k">if</span> (<span class="pl-c1">=</span> n <span class="pl-c1">0</span>)
+    <span class="pl-c1">1</span>
+    (<span class="pl-c1">*</span> n (factorial (<span class="pl-c1">-</span> n <span class="pl-c1">1</span>)))))
+
+(factorial <span class="pl-c1">5</span>)               <span class="pl-c"><span class="pl-c">;</span> =&gt; 120</span>
+
+<span class="pl-c"><span class="pl-c">;</span>; Macro definition</span>
+(<span class="pl-k">defmacro</span> <span class="pl-en">when</span> (<span class="pl-c1">condition</span> body)
+  <span class="pl-c1">`</span>(<span class="pl-k">if</span> <span class="pl-c1">,</span>condition <span class="pl-c1">,</span>body <span class="pl-c1">nil</span>))
+
+(<span class="pl-k">when</span> <span class="pl-c1">t</span> <span class="pl-s"><span class="pl-pds">"</span>executed<span class="pl-pds">"</span></span>)         <span class="pl-c"><span class="pl-c">;</span> =&gt; "executed"</span></pre></div>
+<h4>Editor Customization</h4>
+<div class="highlight highlight-source-commonlisp"><pre class="notranslate"><span class="pl-c"><span class="pl-c">;</span>; Custom movement command</span>
+(<span class="pl-k">defun</span> <span class="pl-en">goto-beginning</span> ()
+  (cursor-move <span class="pl-c1">0</span> <span class="pl-c1">0</span>))
+
+<span class="pl-c"><span class="pl-c">;</span>; Smart line insertion</span>
+(<span class="pl-k">defun</span> <span class="pl-en">insert-line-above</span> ()
+  (<span class="pl-k">let</span> ((current-line (cursor-line)))
+    (cursor-move current-line <span class="pl-c1">0</span>)
+    (buffer-insert <span class="pl-s"><span class="pl-pds">"</span><span class="pl-cce">\\</span>n<span class="pl-pds">"</span></span>)
+    (cursor-move current-line <span class="pl-c1">0</span>)))
+
+<span class="pl-c"><span class="pl-c">;</span>; Word count function</span>
+(<span class="pl-k">defun</span> <span class="pl-en">word-count</span> ()
+  (<span class="pl-k">let</span> ((text (buffer-text)))
+    (<span class="pl-c1">length</span> (split-string text <span class="pl-s"><span class="pl-pds">"</span> <span class="pl-pds">"</span></span>))))</pre></div>
+<h2>Contributing</h2>
+<ol>
+<li>Fork the repository</li>
+<li>Create a feature branch</li>
+<li>Make your changes</li>
+<li>Run tests: <code class="notranslate">bun test</code></li>
+<li>Submit a pull request</li>
+</ol>
+<h2>License</h2>
+<p>MIT License - see LICENSE file for details.</p>
+<h2>Roadmap</h2>
+<p>For detailed development plans and phase breakdowns, see the <a href="./docs/ROADMAP.md">comprehensive roadmap</a>.</p>
+<h3>Current Focus</h3>
+<ul>
+<li><strong>Phase 1</strong>: Core editing features — COMPLETE (navigation, operators, search, visual mode, text objects)</li>
+<li><strong>Phase 2</strong>: Extensibility and plugin system — in progress</li>
+<li><strong>Phase 3</strong>: Advanced features (LSP integration, multiple windows)</li>
+</ul>
+<h3>Modes and Lisp Ownership</h3>
+<p>tmax loads built-in T-Lisp mode libraries before user init files and daemon eval requests. Major modes are buffer-local and selected by auto-mode rules for extensions such as <code class="notranslate">.py</code>, <code class="notranslate">.ts</code>, <code class="notranslate">.tlisp</code>, and <code class="notranslate">.go</code>. Minor modes are composable per-buffer features with status-line lighters; built-ins include <code class="notranslate">line-numbers</code> (<code class="notranslate">Ln</code>) and <code class="notranslate">auto-fill</code> (<code class="notranslate">Fill</code>).</p>
+<div class="highlight highlight-source-commonlisp"><pre class="notranslate">(line-numbers-mode <span class="pl-c1">t</span>)
+(global-auto-fill-mode <span class="pl-c1">t</span>)
+(add-hook <span class="pl-s"><span class="pl-pds">"</span>mode-python-activate-hook<span class="pl-pds">"</span></span>
+  (<span class="pl-k">lambda</span> () (minor-mode-set <span class="pl-s"><span class="pl-pds">"</span>auto-fill<span class="pl-pds">"</span></span> <span class="pl-c1">t</span>)))</pre></div>
+<p>Clients can assert mode state with <code class="notranslate">tmaxclient --status --json</code>, which exposes <code class="notranslate">currentMajorMode</code>, <code class="notranslate">activeMinorModes</code>, and <code class="notranslate">activeMinorModeLighters</code>.</p>
+<h3>Recent Milestones</h3>
+<ul>
+<li>✅ <strong>Daemon/Client Architecture</strong>: Emacs-style daemon with Frame-based multi-client support</li>
+<li>✅ <strong>Lisp-First Mode System</strong>: Built-in major/minor modes load from T-Lisp and expose daemon-visible metadata</li>
+<li>✅ <strong>Messages Buffer</strong>: <code class="notranslate">*Messages*</code> buffer for editor event observability</li>
+<li>✅ <strong>Core Editing Operators</strong>: Delete, yank, change, put operations with count prefix</li>
+<li>✅ <strong>Enhanced Navigation</strong>: Word, line, paragraph navigation with jump commands</li>
+<li>✅ <strong>Kill Ring</strong>: Emacs-style clipboard history with yank-pop</li>
+<li>✅ <strong>Help System</strong>: describe-key, describe-function, apropos-command</li>
+<li>✅ <strong>Which-key Popup</strong>: Shows available bindings after prefix keys</li>
+</ul>
+<h3>Quick Links</h3>
+<ul>
+<li><a href="./specs/prd.md">Product Requirements Document</a> - Detailed feature specifications and implementation status</li>
+<li><a href="./docs/ROADMAP.md">Development Roadmap</a> - Complete phase-by-phase development plan</li>
+</ul>
+<h2>Design Philosophy</h2>
+<p>tmax follows the principle of "powerful core, extensible surface". The TypeScript core provides efficient, low-level operations while T-Lisp provides unlimited customization possibilities. This architecture allows users to:</p>
+<ul>
+<li>Customize editor behavior without recompiling</li>
+<li>Create complex macros and commands</li>
+<li>Share configurations as T-Lisp scripts</li>
+<li>Extend functionality through a consistent API</li>
+</ul>
+<p>The editor is designed to be both approachable for beginners and powerful for advanced users who want to craft their perfect editing environment.</p>
+<p>For more information on the architecture patterns used in tmax, see the <a href="./rules/">rules/</a> directory.</p>
+<h2>Frontend Architecture</h2>
+<p>tmax has two native frontends, both built on the same <code class="notranslate">Frontend</code> interface with zero UI framework dependencies:</p>
+<ul>
+<li><strong>Steep Frontend</strong> (embedded, default): renders the editor in-process using direct ANSI escape sequences. Used when you run <code class="notranslate">tmax file.txt</code> directly.</li>
+<li><strong>TUI Client</strong> (remote frame): connects to a running daemon and renders a remote frame over the daemon socket. Used by <code class="notranslate">bin/tmax</code> when a daemon is already running.</li>
+</ul>
+<p>Both frontends communicate with the editor core through the same interface. The daemon/client architecture enables remote frontends via JSON-RPC over Unix sockets.</p></article>
+<footer><a href="https://github.com/ZiadtahaM/tmax">View on GitHub</a></footer>
+</main></body></html>
